@@ -60,13 +60,17 @@ Ridge and lasso were added because the controls are **highly collinear**: the st
 
 Errors are reported in percentage points. For one run (pilot store *s*, last pre-treatment week *p*, method *m*), the error is
 
-$$e^{m}_{s,p} = 100\,\big(\hat L^{m}_{s,p} - \tau\big), \qquad \hat L^{m}_{s,p} = \exp\!\big(\bar Y^{\text{post}}_{s,p} - \hat Y^{m}_{s,p}\big) - 1,$$
+```math
+e^{m}_{s,p} = 100\,\big(\hat L^{m}_{s,p} - \tau\big), \qquad \hat L^{m}_{s,p} = \exp\!\big(\bar Y^{\text{post}}_{s,p} - \hat Y^{m}_{s,p}\big) - 1,
+```
 
-where $\bar Y^{\text{post}}_{s,p}$ is the pilot's mean log sales over the post weeks, $\hat Y^{m}_{s,p}$ is the method's counterfactual for it, and $\tau$ is the true lift (0 or 0.10). Over a set of runs $R$:
+where $`\bar Y^{\text{post}}_{s,p}`$ is the pilot's mean log sales over the post weeks, $`\hat Y^{m}_{s,p}`$ is the method's counterfactual for it, and $`\tau`$ is the true lift (0 or 0.10). Over a set of runs $`R`$:
 
-$$\text{Bias} = \frac{1}{|R|}\sum_{R} e, \qquad \text{MAE} = \frac{1}{|R|}\sum_{R} |e|, \qquad \text{RMSE} = \sqrt{\frac{1}{|R|}\sum_{R} e^{2}}, \qquad \text{RMSE}^2 = \text{Bias}^2 + \text{Var}(e).$$
+```math
+\text{Bias} = \frac{1}{|R|}\sum_{R} e, \qquad \text{MAE} = \frac{1}{|R|}\sum_{R} |e|, \qquad \text{RMSE} = \sqrt{\frac{1}{|R|}\sum_{R} e^{2}}, \qquad \text{RMSE}^2 = \text{Bias}^2 + \text{Var}(e).
+```
 
-$R$ is all 3,780 runs for the summary tables, one store's 84 runs for per-store results, and one start week's 45 runs for results by start week. The tables also report the SD of the errors, the 90th percentile of $|e|$, and the share of runs within ±5 points.
+$`R`$ is all 3,780 runs for the summary tables, one store's 84 runs for per-store results, and one start week's 45 runs for results by start week. The tables also report the SD of the errors, the 90th percentile of $`|e|`$, and the share of runs within ±5 points.
 
 
 ## Results
