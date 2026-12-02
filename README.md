@@ -1,5 +1,11 @@
 # Measuring the impact of a new manager or an AI agent: a comparison of quasi-experimental methods
 
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](#requirements)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![View on nbviewer](https://img.shields.io/badge/view-nbviewer-F37626?logo=jupyter&logoColor=white)](https://nbviewer.org/github/dr-armani/evals/blob/main/Evals.ipynb)
+[![Data: Kaggle](https://img.shields.io/badge/data-Kaggle-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/datasets/varsharam/walmart-sales-dataset-of-45stores)
+[![Last commit](https://img.shields.io/github/last-commit/dr-armani/evals)](https://github.com/dr-armani/evals/commits/main)
+
 When a new store manager takes over, or an AI agent starts running part of a store's operations, the question that matters is not "did sales go up?" but **"how much did sales change *because of* this manager or agent?"** Sales move for many other reasons: seasons and holidays, local economic conditions, competitors, and plain week-to-week noise. A simple before/after comparison credits the manager with all of that. A comparison with other stores credits the manager with every way the store already differed from them. Neither measures performance.
 
 Measuring performance properly means comparing what actually happened with a **counterfactual**: what the same store would have sold, over the same weeks, under the old manager or without the AI agent. The counterfactual is never observed, so it has to be estimated. This is the problem causal inference is designed to solve.
@@ -119,6 +125,25 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 | `figures/` | The diagrams (`study_design.svg`, `pipeline.svg`, `methods_map.svg`) and other figures and images |
 
 
+## Requirements
+
+- **Python 3.11 or later**, for `warnings.catch_warnings(action=...)`. Tested with Python 3.14.
+- **Python packages**, pinned to the tested versions in `requirements.txt`:
+
+  | Package | Tested version | Used for |
+  |---|---|---|
+  | numpy | 2.5.4 | Arrays and linear algebra, including the closed-form ridge fit |
+  | pandas | 3.1.0 | The store-by-week sales tables |
+  | scipy | 1.18.1 | Constrained least squares for the SC and SDiD weights |
+  | scikit-learn | 1.9.1 | Lasso |
+  | matplotlib | 3.11.2 | Figures |
+  | kagglehub | 1.0.3 | Downloading the data |
+  | jupyter | any | Opening the notebook (not needed for `python evals.py`) |
+
+- **Internet access on the first run**, to download the dataset from Kaggle; `kagglehub` caches it locally afterwards.
+- **About 8 minutes on a laptop CPU** for the full notebook (see below for a faster setting). No GPU is needed.
+
+
 ## Running it
 
 ```bash
@@ -137,6 +162,4 @@ python evals.py
 
 The full notebook takes about 8 minutes. The placebo and 10% effect loops need about 3.5 minutes each, and the pre-period fit check under a minute, with the solver fitting weights and the penalised regressions for every store and start week. Set `PRE_STEP = 5` in the first cell of the evaluation section, next to the first start week (`PRE_MIN`), to use every 5th start week instead (under a minute per loop). The settings cell near the top holds the other settings: the methods and their colours and the 10-week post period (`POST`). The size of the injected effect (`EFFECT`) is set where it is used: in the one-store illustration (with its pilot store and start week, `ex_store` and `ex_pre`) and at the start of the 10% effect test.
 
-`evals.py` and `Evals.ipynb` contain the same code. If you change one, change the other to match.
-
-Needs Python 3.11 or later (for `warnings.catch_warnings(action=...)`). Tested with Python 3.14 and the package versions pinned in `requirements.txt` (numpy 2.5, pandas 3.1, scipy 1.18, matplotlib 3.11, scikit-learn 1.9, kagglehub 1.0). 
+`evals.py` and `Evals.ipynb` contain the same code. If you change one, change the other to match. 
