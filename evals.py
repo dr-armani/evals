@@ -218,11 +218,14 @@ def inject_effect(untreated, pre=50, pilot=1, effect=0.1):
     return treated
 
 # %%
-def plot_outcomes(y, pre, pilot, post=POST):
+def plot_outcomes(y, pre, pilot, post=POST, effect=None):
     """Sales of every store: controls in grey, pilots in colour, a dashed line at the treatment
     start, and (when `post` is given) the post weeks used for estimation shaded in gold.
+    effect: each pilot's injected effect (one number per pilot), shown in its legend entry.
     pre=None, pilot=None: just the raw sales of all stores, with no start line or post period."""
     pilot = [] if pilot is None else list(pilot)           # a tuple would be read by .drop() as ONE label
+    effect = [None] * len(pilot) if effect is None else list(np.atleast_1d(effect))  # one effect (or None) per pilot
+    assert len(effect) == len(pilot), f"pilot ({len(pilot)}) vs effect ({len(effect)})"  # one effect per pilot
     assert set(pilot) <= set(y.index), f"unknown pilot: {pilot}"   # every pilot must be a real store
     plt.figure(figsize=(12, 6))                            # new, wide figure
     for i, (_, row) in enumerate(y.drop(index=pilot).iterrows()):  # control stores first, so pilots draw on top
@@ -230,8 +233,9 @@ def plot_outcomes(y, pre, pilot, post=POST):
                  linewidth=1.0, alpha=0.35 if pilot else 0.5,
                  label=('Control Stores' if pilot else 'Stores') if i == 0 else None)  # legend entry for the first one only
     palette = cycle(PALETTE)                               # the methods' colour-blind-safe palette; repeats, so no pilot is dropped
-    for p, color in zip(pilot, palette):                   # one coloured line per pilot store
-        plt.plot(y.columns, y.loc[p], color=color, linewidth=2.5, alpha=0.95, label=f"Store {p}")  # thick coloured line, labelled with the store number
+    for p, e, color in zip(pilot, effect, palette):        # one coloured line per pilot store
+        fx = "" if e is None else f" (effect {e:+.0%})" if e else " (effect 0%)"  # e.g. " (effect -50%)"; no sign on 0
+        plt.plot(y.columns, y.loc[p], color=color, linewidth=2.5, alpha=0.95, label=f"Store {p}{fx}")  # thick coloured line, labelled with the store and its effect
     if pre is not None:                                    # no start line or post period for the raw data
         plt.axvline(x=pre + 0.5, color='black', linestyle='--', linewidth=1, label='Treatment Start')  # between pre and pre+1
         if post is not None:                               # shade the weeks the estimators actually use
@@ -251,7 +255,7 @@ plot_outcomes(untreated, pre=None, pilot=None)
 # %%
 pre, pilot, effect = 80, (36, 37, 38, 39), (-.5, 0, .3, .5)  # pre-treatment length, pilot stores, true lifts
 y = inject_effect(untreated, pre=pre, pilot=pilot, effect=effect)     # sales with the effects added
-plot_outcomes(y, pre=pre, pilot=pilot)                                 # look at the data first
+plot_outcomes(y, pre=pre, pilot=pilot, effect=effect)                  # look at the data first
 
 # %%
 all_lifts = estimate(y, pre=pre, pilots=pilot)                         # (7 methods, 4 pilots)
