@@ -12,7 +12,7 @@ The most reliable way to estimate it is a **randomized experiment** (an A/B test
 
 **Quasi-experimental methods** fill this gap. They use the stores that did *not* get the new manager or agent as a comparison group, and their history before the change, to build the counterfactual from observational data. Common examples are interrupted time series, difference-in-differences, synthetic control ([Abadie, Diamond and Hainmueller 2010](https://doi.org/10.1198/jasa.2009.ap08746)) and synthetic difference-in-differences ([Arkhangelsky et al. 2021](https://doi.org/10.1257/aer.20190159)). Each rests on different assumptions about how the treated store would have behaved without the change, and those assumptions hold better in some settings than others. With a single treated store, the choice of method can change the answer by several percentage points.
 
-The same reasoning applies whoever or whatever is being evaluated: a new human manager against the previous one (**human vs. human**), an AI agent against human management (**AI vs. human**), or a new version of an agent against the current one (**AI vs. AI**). It also applies to individual pay for performance. `Other/SDiD.py` in this repo, for example, sets a player's bonus from the home runs he hit *beyond* a counterfactual built from peer players, not from his raw total.
+The same reasoning applies whoever or whatever is being evaluated: a new human manager against the previous one (**human vs. human**), an AI agent against human management (**AI vs. human**), or a new version of an agent against the current one (**AI vs. AI**). It also applies to individual pay for performance. [`SDiD.py`](https://github.com/dr-armani/causal-eval/blob/main/SDiD.py) in the companion repo [causal-eval](https://github.com/dr-armani/causal-eval), for example, sets a player's bonus from the home runs he hit *beyond* a counterfactual built from peer players, not from his raw total.
 
 
 ## Objective
@@ -33,7 +33,7 @@ Answering this question requires knowing the true effect, which real evaluations
 
 All seven methods work on **log** weekly sales, so an effect is a percentage lift whatever the store's size. Each one builds a counterfactual: what the pilot store would have sold without the new manager or agent. The other 44 stores are the comparison group (the controls). 
 
-![The seven methods grouped by how they build the counterfactual](Figures/methods_map.svg)
+![The seven methods grouped by how they build the counterfactual](figures/methods_map.svg)
 
 | Method | Counterfactual for the pilot store |
 |---|---|
@@ -50,9 +50,9 @@ Ridge and lasso were added because the controls are **highly collinear**: the st
 
 ## How the evaluation works
 
-![One run of the evaluation: the pilot's pre weeks, the 10-week post window, and the start week sliding from 50 to 133](study_design.svg)
+![One run of the evaluation: the pilot's pre weeks, the 10-week post window, and the start week sliding from 50 to 133](figures/study_design.svg)
 
-![From data to results: pick a run, add the effect, estimate with seven methods, measure the error, repeat 3,780 times and summarise](pipeline.svg)
+![From data to results: pick a run, add the effect, estimate with seven methods, measure the error, repeat 3,780 times and summarise](figures/pipeline.svg)
 
 1. **Placebo test (true effect = 0).** Each store takes a turn as the pilot, with no effect added. This is repeated with the last pre-treatment week running from week 50 to week 133 (so the change starts in week 51 to 134), using a 10-week post period (45 stores × 84 start weeks = 3,780 runs per method). The 50-week minimum leaves enough pre weeks for a regression on all 44 controls. Whatever a method estimates is pure error.
 2. **10% effect test.** The same runs, but the pilot's sales from the start week on are first raised by 10%.
@@ -103,7 +103,7 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 
 ## Limitations
 
-- **The added effect is a constant step.** It starts in full in the first week and only changes the pilot's post weeks. A real manager or AI agent may improve sales gradually, change the store before the official start, or affect nearby control stores (for example by drawing their customers). None of these is tested here; `Other/Simulation.py` has helpers for effects that ramp up gradually.
+- **The added effect is a constant step.** It starts in full in the first week and only changes the pilot's post weeks. A real manager or AI agent may improve sales gradually, change the store before the official start, or affect nearby control stores (for example by drawing their customers). None of these is tested here; `Simulation.py` has helpers for effects that ramp up gradually.
 - **One pilot store at a time.** Evaluating the same manager or agent across several stores would reduce the noise, but is not tested here.
 - **No confidence intervals.** The study measures each method's error over many runs, but does not compute a confidence interval for a single estimate. With one treated store, placebo runs like these are the usual way to build one.
 - **One outcome and one retailer.** Results may differ for other KPIs (margins, customer satisfaction, staff turnover) and other businesses.
@@ -116,15 +116,15 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 | `Evals.ipynb` | The main notebook, saved with all outputs from the latest run |
 | `Evals.html` | The same notebook as a web page, readable without Jupyter |
 | `evals.py` | The same code as a plain Python script; its `# %%` markers are the notebook's cells |
-| `study_design.svg`, `pipeline.svg` | Diagrams of one run of the evaluation and of the steps from data to results |
-| `Figures/` | A directory containing the other figures and images |
-| `Other/` | A directory containing potentially useful resources: `SDiD.py`, a short standalone SDiD example on baseball data (Barry Bonds' 2001 home runs against a counterfactual built from peer players, with a bonus paid per home run above it); and `Simulation.py`, helpers to simulate region-by-week panels and draw random placebo pilots, including effects that ramp up gradually |
+| `Simulation.py` | Helpers to simulate region-by-week panels and draw random placebo pilots, including effects that ramp up gradually (not used by the notebook yet) |
+| `requirements.txt` | The Python packages, pinned to the tested versions |
+| `figures/` | The diagrams (`study_design.svg`, `pipeline.svg`, `methods_map.svg`) and other figures and images |
 
 
 ## Running it
 
 ```bash
-pip install numpy pandas scipy matplotlib scikit-learn kagglehub jupyter
+pip install -r requirements.txt
 ```
 
 ```bash
@@ -141,4 +141,4 @@ The full notebook takes about 8 minutes. The placebo and 10% effect loops need a
 
 `evals.py` and `Evals.ipynb` contain the same code. If you change one, change the other to match.
 
-Needs Python 3.11 or later (for `warnings.catch_warnings(action=...)`). Tested with Python 3.14, numpy 2.5, pandas 3.1, scipy 1.18, matplotlib 3.11, scikit-learn 1.9 and kagglehub 1.0. 
+Needs Python 3.11 or later (for `warnings.catch_warnings(action=...)`). Tested with Python 3.14 and the package versions pinned in `requirements.txt` (numpy 2.5, pandas 3.1, scipy 1.18, matplotlib 3.11, scikit-learn 1.9, kagglehub 1.0). 

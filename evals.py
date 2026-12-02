@@ -1,9 +1,9 @@
 # Cells of Evals.ipynb are separated by "# %%" lines; a top-level """# ...""" or """## ...""" string (one or more lines) is a markdown cell.
 
 """## Study design
-![One run of the evaluation: the pilot's pre weeks, the 10-week post window, and the start week sliding from 50 to 133](study_design.svg)
+![One run of the evaluation: the pilot's pre weeks, the 10-week post window, and the start week sliding from 50 to 133](figures/study_design.svg)
 
-![From data to results: pick a run, add the effect, estimate with seven methods, measure the error, repeat 3,780 times and summarise](pipeline.svg)"""
+![From data to results: pick a run, add the effect, estimate with seven methods, measure the error, repeat 3,780 times and summarise](figures/pipeline.svg)"""
 
 """# Setup"""
 
@@ -76,7 +76,7 @@ season_weeks = [w for a, b in zip(ends[::2], ends[1::2]) for w in range(a, b + 1
 print("Holiday season (Thanksgiving to Christmas), weeks:", season_weeks)
 
 """# Methods: seven estimators of the lift
-![The seven methods grouped by how they build the counterfactual: the pilot's own history, a weighted average of the controls, or a regression on the controls](Figures/methods_map.svg)"""
+![The seven methods grouped by how they build the counterfactual: the pilot's own history, a weighted average of the controls, or a regression on the controls](figures/methods_map.svg)"""
 
 # %%
 def fit_weights(X, target, intercept=True, l2=0.0):
