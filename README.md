@@ -113,8 +113,7 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 
 | File | What it is |
 |---|---|
-| `Evals.ipynb` | The main notebook, saved with all outputs from the latest run |
-| `Evals.html` | The same notebook as a web page, readable without Jupyter |
+| `Evals.ipynb` | The main notebook, saved with all outputs from the latest run. GitHub displays it with its figures; if it fails to load, open it on [nbviewer](https://nbviewer.org/github/dr-armani/evals/blob/main/Evals.ipynb) |
 | `evals.py` | The same code as a plain Python script; its `# %%` markers are the notebook's cells |
 | `requirements.txt` | The Python packages, pinned to the tested versions |
 | `figures/` | The diagrams (`study_design.svg`, `pipeline.svg`, `methods_map.svg`) and other figures and images |
