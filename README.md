@@ -103,7 +103,7 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 
 ## Limitations
 
-- **The added effect is a constant step.** It starts in full in the first week and only changes the pilot's post weeks. A real manager or AI agent may improve sales gradually, change the store before the official start, or affect nearby control stores (for example by drawing their customers). None of these is tested here; `Simulation.py` has helpers for effects that ramp up gradually.
+- **The added effect is a constant step.** It starts in full in the first week and only changes the pilot's post weeks. A real manager or AI agent may improve sales gradually, change the store before the official start, or affect nearby control stores (for example by drawing their customers). None of these is tested here; [`Simulation.py`](https://github.com/dr-armani/causal-eval/blob/main/Simulation.py) in the companion repo causal-eval has helpers for effects that ramp up gradually.
 - **One pilot store at a time.** Evaluating the same manager or agent across several stores would reduce the noise, but is not tested here.
 - **No confidence intervals.** The study measures each method's error over many runs, but does not compute a confidence interval for a single estimate. With one treated store, placebo runs like these are the usual way to build one.
 - **One outcome and one retailer.** Results may differ for other KPIs (margins, customer satisfaction, staff turnover) and other businesses.
@@ -116,7 +116,6 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 | `Evals.ipynb` | The main notebook, saved with all outputs from the latest run |
 | `Evals.html` | The same notebook as a web page, readable without Jupyter |
 | `evals.py` | The same code as a plain Python script; its `# %%` markers are the notebook's cells |
-| `Simulation.py` | Helpers to simulate region-by-week panels and draw random placebo pilots, including effects that ramp up gradually (not used by the notebook yet) |
 | `requirements.txt` | The Python packages, pinned to the tested versions |
 | `figures/` | The diagrams (`study_design.svg`, `pipeline.svg`, `methods_map.svg`) and other figures and images |
 
