@@ -1,0 +1,2 @@
+# Count the notebook as Python in GitHub's language stats (it would otherwise show as "Jupyter Notebook")
+*.ipynb linguist-language=Python
