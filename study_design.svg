@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" font-family="Helvetica, Arial, sans-serif">
+  <title>Study design: one run of the evaluation</title>
+  <rect width="960" height="380" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="bold" fill="#1f1f1d">One run of the evaluation</text>
+  <text x="24" y="56" font-size="13" fill="#52514e">Example: last pre week = 90, so the change starts in week 91. Weeks are 1 to 143 (Feb 2010 to Oct 2012).</text>
+
+  <!-- scale: week w -> x = 160 + (w - 1) * 5.3 ; week 143 ends at 160 + 143*5.3 = 918 -->
+  <!-- pilot row -->
+  <text x="24" y="104" font-size="14" font-weight="bold" fill="#1f1f1d">Pilot store</text>
+  <text x="24" y="121" font-size="12" fill="#52514e">1 of 45, in turn</text>
+  <rect x="160" y="88" width="477" height="34" fill="#d6e4f5" stroke="#2a78d6" stroke-width="1.5"/>
+  <rect x="637" y="88" width="53" height="34" fill="#fbd9c8" stroke="#eb6834" stroke-width="1.5"/>
+  <rect x="690" y="88" width="228" height="34" fill="#f1f0ec" stroke="#c9c8c2" stroke-width="1"/>
+  <text x="398" y="110" font-size="13" fill="#1f1f1d" text-anchor="middle">Pre weeks: every method is fitted on these</text>
+  <text x="804" y="110" font-size="12" fill="#8a8984" text-anchor="middle">Not used in this run</text>
+
+  <!-- control rows -->
+  <text x="24" y="160" font-size="14" font-weight="bold" fill="#1f1f1d">Control stores</text>
+  <text x="24" y="177" font-size="12" fill="#52514e">the other 44</text>
+  <g stroke-width="1">
+    <rect x="160" y="142" width="477" height="9" fill="#e8eef7" stroke="#9db9e2"/>
+    <rect x="637" y="142" width="53" height="9" fill="#e8eef7" stroke="#9db9e2"/>
+    <rect x="690" y="142" width="228" height="9" fill="#f6f5f2" stroke="#dcdbd5"/>
+    <rect x="160" y="155" width="477" height="9" fill="#e8eef7" stroke="#9db9e2"/>
+    <rect x="637" y="155" width="53" height="9" fill="#e8eef7" stroke="#9db9e2"/>
+    <rect x="690" y="155" width="228" height="9" fill="#f6f5f2" stroke="#dcdbd5"/>
+    <rect x="160" y="168" width="477" height="9" fill="#e8eef7" stroke="#9db9e2"/>
+    <rect x="637" y="168" width="53" height="9" fill="#e8eef7" stroke="#9db9e2"/>
+    <rect x="690" y="168" width="228" height="9" fill="#f6f5f2" stroke="#dcdbd5"/>
+  </g>
+  <text x="160" y="196" font-size="12" fill="#52514e">No effect is ever added to the controls: they show what happened without the change.</text>
+
+  <!-- start marker -->
+  <line x1="637" y1="76" x2="637" y2="184" stroke="#1f1f1d" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="637" y="72" font-size="12" fill="#1f1f1d" text-anchor="middle">start of the change</text>
+
+  <!-- post window callout -->
+  <line x1="663" y1="122" x2="663" y2="232" stroke="#eb6834" stroke-width="1.2"/>
+  <rect x="560" y="232" width="250" height="52" rx="4" fill="#fff6f1" stroke="#eb6834" stroke-width="1.2"/>
+  <text x="685" y="253" font-size="13" font-weight="bold" fill="#1f1f1d" text-anchor="middle">Post window: 10 weeks</text>
+  <text x="685" y="272" font-size="12" fill="#52514e" text-anchor="middle">pilot's sales raised by 0% or +10%</text>
+
+  <!-- axis -->
+  <line x1="160" y1="216" x2="918" y2="216" stroke="#8a8984" stroke-width="1"/>
+  <g font-size="11" fill="#52514e" text-anchor="middle">
+    <line x1="160" y1="212" x2="160" y2="220" stroke="#8a8984"/><text x="160" y="231">week 1</text>
+    <line x1="420" y1="212" x2="420" y2="220" stroke="#8a8984"/><text x="420" y="231">50</text>
+    <line x1="637" y1="212" x2="637" y2="220" stroke="#8a8984"/><text x="637" y="203" fill="#1f1f1d">90</text>
+    <line x1="859" y1="212" x2="859" y2="220" stroke="#8a8984"/><text x="859" y="231">133</text>
+    <line x1="918" y1="212" x2="918" y2="220" stroke="#8a8984"/><text x="918" y="231">143</text>
+  </g>
+
+  <!-- sliding start -->
+  <line x1="420" y1="306" x2="859" y2="306" stroke="#1f1f1d" stroke-width="1.5"/>
+  <polygon points="420,306 430,301 430,311" fill="#1f1f1d"/>
+  <polygon points="859,306 849,301 849,311" fill="#1f1f1d"/>
+  <line x1="420" y1="238" x2="420" y2="312" stroke="#8a8984" stroke-width="1" stroke-dasharray="2 3"/>
+  <line x1="859" y1="238" x2="859" y2="312" stroke="#8a8984" stroke-width="1" stroke-dasharray="2 3"/>
+  <text x="420" y="328" font-size="12" fill="#52514e" text-anchor="start">The last pre week slides from 50 to 133: 84 runs per store</text>
+  <text x="24" y="306" font-size="14" font-weight="bold" fill="#1f1f1d">Repeated</text>
+  <text x="24" y="358" font-size="13" fill="#1f1f1d">Every store takes a turn as the pilot, at every last pre week: 45 × 84 = 3,780 runs per test (placebo and +10%).</text>
+</svg>

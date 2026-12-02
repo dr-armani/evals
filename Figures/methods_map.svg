@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="Helvetica, Arial, sans-serif">
+  <title>The seven methods, grouped by how they build the counterfactual</title>
+  <rect width="960" height="420" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="bold" fill="#1f1f1d">How each method builds the counterfactual</text>
+  <text x="24" y="56" font-size="13" fill="#52514e">All seven work on log weekly sales and are fitted on the pre weeks only. Colours match the notebook's figures.</text>
+
+  <!-- column headers -->
+  <g font-size="15" font-weight="bold" fill="#1f1f1d">
+    <text x="24" y="92">The pilot's own history</text>
+    <text x="270" y="92">A weighted average of the controls</text>
+    <text x="620" y="92">A regression on the controls</text>
+  </g>
+  <g font-size="12" fill="#52514e">
+    <text x="24" y="110">no control stores</text>
+    <text x="270" y="110">weights are ≥ 0 and sum to 1</text>
+    <text x="620" y="110">coefficients can be any size or sign</text>
+  </g>
+  <line x1="250" y1="76" x2="250" y2="400" stroke="#e4e3df" stroke-width="1"/>
+  <line x1="600" y1="76" x2="600" y2="400" stroke="#e4e3df" stroke-width="1"/>
+
+  <!-- card helper layout: rect with colour strip on the left -->
+  <!-- ITS -->
+  <rect x="24" y="126" width="210" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="24" y="126" width="6" height="84" fill="#e34948"/>
+  <text x="42" y="150" font-size="15" font-weight="bold" fill="#1f1f1d">ITS</text>
+  <text x="42" y="171" font-size="12" fill="#52514e">A straight trend line through</text>
+  <text x="42" y="187" font-size="12" fill="#52514e">the pilot's own sales, plus a</text>
+  <text x="42" y="203" font-size="12" fill="#52514e">jump at the start</text>
+
+  <!-- DiD -->
+  <rect x="270" y="126" width="312" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="270" y="126" width="6" height="84" fill="#6250d6"/>
+  <text x="288" y="150" font-size="15" font-weight="bold" fill="#1f1f1d">DiD</text>
+  <text x="288" y="171" font-size="12" fill="#52514e">Every control counts equally: the pilot's pre</text>
+  <text x="288" y="187" font-size="12" fill="#52514e">level plus the controls' average change</text>
+
+  <!-- SC -->
+  <rect x="270" y="220" width="312" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="270" y="220" width="6" height="84" fill="#008300"/>
+  <text x="288" y="244" font-size="15" font-weight="bold" fill="#1f1f1d">SC</text>
+  <text x="288" y="265" font-size="12" fill="#52514e">Weights chosen to match the pilot's pre weeks;</text>
+  <text x="288" y="281" font-size="12" fill="#52514e">no intercept, so it cannot reach a pilot above</text>
+  <text x="288" y="297" font-size="12" fill="#52514e">or below every control</text>
+
+  <!-- SDiD -->
+  <rect x="270" y="314" width="312" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="270" y="314" width="6" height="84" fill="#1baf7a"/>
+  <text x="288" y="338" font-size="15" font-weight="bold" fill="#1f1f1d">SDiD</text>
+  <text x="288" y="359" font-size="12" fill="#52514e">SC-style weights with an intercept and a small</text>
+  <text x="288" y="375" font-size="12" fill="#52514e">penalty, plus weights on the pre weeks,</text>
+  <text x="288" y="391" font-size="12" fill="#52514e">combined in a weighted DiD</text>
+
+  <!-- OLS -->
+  <rect x="620" y="126" width="316" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="620" y="126" width="6" height="84" fill="#eda100"/>
+  <text x="638" y="150" font-size="15" font-weight="bold" fill="#1f1f1d">OLS</text>
+  <text x="638" y="171" font-size="12" fill="#52514e">An intercept and one coefficient per control</text>
+  <text x="638" y="187" font-size="12" fill="#52514e">(45 in all), no penalty: unstable, because</text>
+  <text x="638" y="203" font-size="12" fill="#52514e">the controls move together</text>
+
+  <!-- Ridge -->
+  <rect x="620" y="220" width="316" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="620" y="220" width="6" height="84" fill="#2a78d6"/>
+  <text x="638" y="244" font-size="15" font-weight="bold" fill="#1f1f1d">Ridge</text>
+  <text x="638" y="265" font-size="12" fill="#52514e">OLS plus an L2 penalty that shrinks every</text>
+  <text x="638" y="281" font-size="12" fill="#52514e">coefficient; penalty set by leave-one-out</text>
+  <text x="638" y="297" font-size="12" fill="#52514e">cross-validation on the pre weeks</text>
+
+  <!-- Lasso -->
+  <rect x="620" y="314" width="316" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="620" y="314" width="6" height="84" fill="#eb6834"/>
+  <text x="638" y="338" font-size="15" font-weight="bold" fill="#1f1f1d">Lasso</text>
+  <text x="638" y="359" font-size="12" fill="#52514e">OLS plus an L1 penalty that sets many</text>
+  <text x="638" y="375" font-size="12" fill="#52514e">coefficients to 0; penalty set by 5-fold</text>
+  <text x="638" y="391" font-size="12" fill="#52514e">cross-validation on blocks of pre weeks</text>
+</svg>
