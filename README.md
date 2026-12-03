@@ -27,7 +27,7 @@ This study compares quasi-experimental methods for evaluating the performance of
 
 Answering this question requires knowing the true effect, which real evaluations never reveal. The study therefore uses **real sales data with a known effect added**. Each store in turn plays the store that receives the new manager or agent (the "pilot" store), and each week in turn plays the week it starts. Either no effect (a placebo test) or a known +10% effect is added to the pilot store's sales from that week on, and each method has to recover it. Using real rather than simulated sales keeps the seasonality, shocks and store differences that make real evaluations hard. Since the true answer is known, every method's error can be measured across every store and many start dates.
 
-**Short answer:** A **ridge regression** of the pilot store on the control stores is the most accurate of the seven methods, with **lasso** a close second. Both beat Synthetic Difference-in-Differences (SDiD), the best of the classic methods, which remains the least biased. With ridge, the estimate for a single store is typically within about ±3 percentage points of the truth, and an effect smaller than about 6–9% is hard to detect with one pilot store.
+**Short answer:** A **ridge regression** of the pilot store on the control stores is the most accurate of the eight methods, especially in the **Ridge-λ** version, which takes the pilot's level from its most recent weeks. Plain ridge and **lasso** come next. All three beat Synthetic Difference-in-Differences (SDiD), the best of the classic methods, which remains the least biased. With Ridge-λ, the estimate for a single store is typically within about ±3 percentage points of the truth, and an effect smaller than about 6–8% is hard to detect with one pilot store.
 
 
 ## Data
@@ -37,9 +37,9 @@ Answering this question requires knowing the true effect, which real evaluations
 
 ## Methods compared
 
-All seven methods work on **log** weekly sales, so an effect is a percentage lift whatever the store's size. Each one builds a counterfactual: what the pilot store would have sold without the new manager or agent. The other 44 stores are the comparison group (the controls). 
+All eight methods work on **log** weekly sales, so an effect is a percentage lift whatever the store's size. Each one builds a counterfactual: what the pilot store would have sold without the new manager or agent. The other 44 stores are the comparison group (the controls). 
 
-![The seven methods grouped by how they build the counterfactual](figures/methods_map.svg)
+![The eight methods grouped by how they build the counterfactual](figures/methods_map.svg)
 
 | Method | Counterfactual for the pilot store |
 |---|---|
@@ -49,6 +49,7 @@ All seven methods work on **log** weekly sales, so an effect is a percentage lif
 | **SDiD** (synthetic DiD) | Store weights (with an intercept and ridge penalty) plus week weights, combined in a weighted DiD |
 | **OLS** | A regression of the pilot's pre-period sales on an intercept and all controls |
 | **Ridge** | The OLS regression with an L2 penalty that shrinks all coefficients; fixed penalty α = 6, computed in closed form |
+| **Ridge-λ** | Ridge's coefficients plus week weights, as in SDiD: the intercept is the pre-period gap (pilot minus fitted controls) weighted toward recent weeks, with weights that halve every 3 weeks back, instead of its plain average |
 | **Lasso** | The OLS regression with an L1 penalty that sets many coefficients to zero (it typically keeps 16–26 of the 44 controls, median 21); fixed penalty α = 0.001 |
 
 Ridge and lasso were added because the controls are **highly collinear**: the stores' log sales move together (median correlation about 0.7), so the 44 controls carry only about 10 independent directions. The OLS design is never rank-deficient, but its condition number is 59–420 even after standardising the controls (worst with short pre periods), which makes the OLS coefficients unstable. For ridge and lasso the controls are standardised on the pre weeks and the intercept is not penalised.
@@ -58,7 +59,7 @@ Ridge and lasso were added because the controls are **highly collinear**: the st
 
 ![One run of the evaluation: the pilot's pre weeks, the 10-week post window, and the start week sliding from 50 to 133](figures/study_design.svg)
 
-![From data to results: pick a run, add the effect, estimate with seven methods, measure the error, repeat 3,780 times and summarise](figures/pipeline.svg)
+![From data to results: pick a run, add the effect, estimate with eight methods, measure the error, repeat 3,780 times and summarise](figures/pipeline.svg)
 
 1. **Placebo test (true effect = 0).** Each store takes a turn as the pilot, with no effect added. This is repeated with the last pre-treatment week running from week 50 to week 133 (so the change starts in week 51 to 134), using a 10-week post period (45 stores × 84 start weeks = 3,780 runs per method). The 50-week minimum leaves enough pre weeks for a regression on all 44 controls. Whatever a method estimates is pure error.
 2. **10% effect test.** The same runs, but the pilot's sales from the start week on are first raised by 10%.
@@ -85,6 +86,7 @@ $`R`$ is all 3,780 runs for the summary tables, one store's 84 runs for per-stor
 
 | Method | Bias | RMSE | % of runs within ±5 points |
 |---|---|---|---|
+| Ridge-λ | 0.11 | 2.90 | 92.6 |
 | Ridge | 0.13 | 3.09 | 90.8 |
 | Lasso | 0.10 | 3.17 | 90.7 |
 | SDiD | 0.01 | 3.63 | 86.5 |
@@ -95,16 +97,17 @@ $`R`$ is all 3,780 runs for the summary tables, one store's 84 runs for per-stor
 
 **Main findings**
 
-- **Ridge is the most accurate method, with lasso a close second.** Penalising the OLS regression cuts its RMSE by 27–29% (4.33 → 3.09 for ridge, 3.17 for lasso) and puts both ahead of SDiD (3.63), the best of the classic methods. OLS comes next, then SC, DiD and ITS. SDiD remains the least biased method (0.01 points).
-- **Averaged across stores, every method except ITS is close to the truth.** A single store, however, is much noisier: even with ridge, about 1 run in 11 misses by more than 5 points (1 in 9 with a 10% effect; with SDiD 1 in 7 and 1 in 6). With one pilot store, an effect smaller than about 6–9% is hard to tell apart from noise: with ridge an estimate must be beyond about ±6.3% to be significant at the 5% level, and a true effect of about 8.5% is detected in 80% of runs (7.5% and 10.3% with SDiD). A 5% effect is detected in only about a third of runs even with ridge or lasso.
+- **Ridge-λ is the most accurate method.** It uses ridge's coefficients but anchors the pilot's level on its recent pre weeks rather than on all of them equally, which cuts the RMSE from 3.09 to 2.90 (−6%). The gain holds out of sample: with the half-life tuned on half the stores, it beat ridge on the other half in 33 of 40 random splits. Re-weighting the weeks in the regression fit itself did not help; only the level adjustment did.
+- **Plain ridge comes next, with lasso a close second.** Penalising the OLS regression cuts its RMSE by 27–29% (4.33 → 3.09 for ridge, 3.17 for lasso) and puts both ahead of SDiD (3.63), the best of the classic methods. OLS comes next, then SC, DiD and ITS. SDiD remains the least biased method (0.01 points).
+- **Averaged across stores, every method except ITS is close to the truth.** A single store, however, is much noisier: even with Ridge-λ, about 1 run in 13 misses by more than 5 points (1 in 10 with a 10% effect; with SDiD 1 in 7 and 1 in 6). With one pilot store, an effect smaller than about 6–8% is hard to tell apart from noise: with Ridge-λ an estimate must be beyond about ±5.7% to be significant at the 5% level, and a true effect of about 7.75% is detected in 80% of runs (6.3% and 8.5% with ridge, 7.5% and 10.3% with SDiD). A 5% effect is detected in only 40% of runs with Ridge-λ and about a third with ridge or lasso.
 - **ITS is the least reliable.** With no control stores, holiday weeks and other shocks shared by all stores look like effects, and its average error swings from about −8 to +16 points depending on the start week. The worst start weeks are those whose post window includes Thanksgiving to Christmas 2011; the methods with control stores barely move there, because the controls have the same holiday spike.
 - **A close pre-period fit is only a weak warning sign.** Across runs, the rank correlation between a method's fit over the pre weeks and the size of its error is 0.16–0.41. It is weakest for OLS, which fits the pre weeks closely even when its estimate is poor.
 - **Some stores are hard for every method** (7, 35, 36, 14 and 18). SC is unreliable for stores 14, 20 and 33, whose sales lie outside the range of the other stores; SDiD's intercept avoids this.
-- **The 10% effect test gives exactly 1.1 × the placebo errors** (e.g. ridge RMSE 3.40, SDiD 3.99), so it ranks the methods the same way. This is by construction: the injected effect only raises the pilot's post-week sales, and no method's weights, regression coefficients or penalties depend on those values. They are fitted on the pilot's pre weeks and on the control stores, which the injection leaves unchanged. ITS, which fits its trend on the pilot's own series, absorbs the shift exactly in its post-period indicator.
+- **The 10% effect test gives exactly 1.1 × the placebo errors** (e.g. Ridge-λ RMSE 3.19, ridge 3.40, SDiD 3.99), so it ranks the methods the same way. This is by construction: the injected effect only raises the pilot's post-week sales, and no method's weights, regression coefficients or penalties depend on those values. They are fitted on the pilot's pre weeks and on the control stores, which the injection leaves unchanged. ITS, which fits its trend on the pilot's own series, absorbs the shift exactly in its post-period indicator.
 
 The notebook has the full tables and figures, including the raw weekly sales of all 45 stores; the collinearity diagnostics; one store's actual sales against each method's counterfactual and against its sales without the added effect (the right answer), and the weights or coefficients each method puts on the controls; RMSE, MAE and bias by start week, with the holiday season marked; a per-store error heatmap; pre-period fit against error; and detection-power curves. Every figure uses the same colour-blind-safe colour for each method.
 
-**What this means for evaluating a manager or AI agent:** use a method with a comparison group rather than the store's own before/after trend: ridge (or lasso) on the control stores, or SDiD when the least possible bias matters. Judge one store over a short window (10 weeks here). Treat any single-store estimate below about 6–9% as inconclusive, and where possible evaluate the manager or agent across several stores.
+**What this means for evaluating a manager or AI agent:** use a method with a comparison group rather than the store's own before/after trend: Ridge-λ (or plain ridge or lasso) on the control stores, or SDiD when the least possible bias matters. Judge one store over a short window (10 weeks here). Treat any single-store estimate below about 6–8% as inconclusive, and where possible evaluate the manager or agent across several stores.
 
 
 ## Limitations

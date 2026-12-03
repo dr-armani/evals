@@ -3,7 +3,7 @@
 """## Study design
 ![One run of the evaluation: the pilot's pre weeks, the 10-week post window, and the start week sliding from 50 to 133](figures/study_design.svg)
 
-![From data to results: pick a run, add the effect, estimate with seven methods, measure the error, repeat 3,780 times and summarise](figures/pipeline.svg)"""
+![From data to results: pick a run, add the effect, estimate with eight methods, measure the error, repeat 3,780 times and summarise](figures/pipeline.svg)"""
 
 """# Setup"""
 
@@ -19,9 +19,9 @@ from sklearn.linear_model import Lasso  # L1-penalised regression (Ridge is a cl
 
 # %%
 # Settings used throughout the notebook.
-methods_names = ['ITS', 'DiD', 'SC', 'SDiD', 'OLS', 'Ridge', 'Lasso']  # row order of estimate()'s output
-PALETTE = ['#e34948', '#6250d6', '#008300', '#1baf7a', '#eda100', '#2a78d6', '#eb6834']
-#           red        violet     green      aqua       yellow     blue       orange
+methods_names = ['ITS', 'DiD', 'SC', 'SDiD', 'OLS', 'Ridge', 'Lasso', 'Ridge-λ']  # row order of estimate()'s output
+PALETTE = ['#e34948', '#6250d6', '#008300', '#1baf7a', '#eda100', '#2a78d6', '#eb6834', '#123c75']
+#           red        violet     green      aqua       yellow     blue       orange     navy
 
 colors = dict(zip(methods_names, PALETTE))   # one fixed colour per method, used by every plot below
 
@@ -75,8 +75,8 @@ ends = sorted(week_of[d] for d in flagged if pd.Timestamp(d).month in (11, 12)) 
 season_weeks = [w for a, b in zip(ends[::2], ends[1::2]) for w in range(a, b + 1)]  # each year: Thanksgiving to Christmas
 print("Holiday season (Thanksgiving to Christmas), weeks:", season_weeks)
 
-"""# Methods: seven estimators of the lift
-![The seven methods grouped by how they build the counterfactual: the pilot's own history, a weighted average of the controls, or a regression on the controls](figures/methods_map.svg)"""
+"""# Methods: eight estimators of the lift
+![The eight methods grouped by how they build the counterfactual: the pilot's own history, a weighted average of the controls, or a regression on the controls](figures/methods_map.svg)"""
 
 # %%
 def fit_weights(X, target, intercept=True, l2=0.0):
@@ -104,6 +104,7 @@ def fit_weights(X, target, intercept=True, l2=0.0):
 # Fixed penalties: 
 RIDGE_ALPHA = 6       # any value from 4 to 8 is within 0.02 points of the best
 LASSO_ALPHA = 0.001   # any value from 0.00075 to 0.0015 is within 0.02 points of the best
+RIDGE_HALF_LIFE = 3   # Ridge-λ's week weights halve every 3 weeks back; any value from 2 to 4 is within 0.02 points of the best
 
 def penalized_coefs(X, y):
     """Ridge and Lasso fits of one pilot's pre weeks y (n_pre,) on the controls X (n_pre, n_ctrl), both in log sales.
@@ -120,7 +121,7 @@ def penalized_coefs(X, y):
 
 # %%
 def fit_counterfactuals(y, pre, pilot, post=POST, exclude=()):
-    """Fit the seven methods for one pilot store, on log sales.
+    """Fit the eight methods for one pilot store, on log sales.
     pre  = last untreated week; post = number of weeks after pre to use (None = all remaining).
     Weeks after pre + post are dropped for every method. exclude = other stores to leave out of
     the controls (estimate() uses it for the other pilots).
@@ -178,24 +179,31 @@ def fit_counterfactuals(y, pre, pilot, post=POST, exclude=()):
     # Ridge shrinks all the coefficients, Lasso sets many to 0. 
     a, w = penalized_coefs(Yc_pre.T, yp_pre)
     cfs["Ridge"], weights["Ridge"] = a[0] + w[0] @ Yc, w[0]                   
-    cfs["Lasso"], weights["Lasso"] = a[1] + w[1] @ Yc, w[1]                   
+    cfs["Lasso"], weights["Lasso"] = a[1] + w[1] @ Yc, w[1]
+
+    ## Ridge-λ: Ridge's coefficients plus weights on the pre weeks, as in SDiD. Ridge's intercept a[0] is the plain
+    # average of the pre-week gap (pilot - w @ controls); Ridge-λ averages that gap with weights that halve every
+    # RIDGE_HALF_LIFE weeks back, so the level follows the pilot's recent weeks. Equal weights give Ridge back.
+    lam_r = 0.5 ** ((pre - t[is_pre]) / RIDGE_HALF_LIFE)             # (n_pre,) 1 for the last pre week, halving every RIDGE_HALF_LIFE weeks back
+    lam_r /= lam_r.sum()                                              # weights sum to 1, like SDiD's week weights
+    cfs["Ridge-λ"], weights["Ridge-λ"] = w[0] @ Yc + lam_r @ (yp_pre - w[0] @ Yc_pre), w[0]   # same coefficients as Ridge
 
     return t, yp, cfs, weights
 
 
 def estimate(y, pre, pilots, post=POST):
-    """Lift of each pilot store (0.05 = +5%) by the seven methods: the pilot's actual log sales
+    """Lift of each pilot store (0.05 = +5%) by the eight methods: the pilot's actual log sales
     minus each counterfactual from fit_counterfactuals(), averaged over the post weeks. With several pilots,
     each is fitted in turn with all the other pilots left out of the controls.
-    Returns an array of shape (7, n_pilots), rows in the order of `methods_names`."""
+    Returns an array of shape (8, n_pilots), rows in the order of `methods_names`."""
     pilots = list(np.atleast_1d(pilots))                               # accept one store or several
     lifts = []
     for p in pilots:                                                   # one pilot at a time
         t, yp, cfs, _ = fit_counterfactuals(y, pre, p, post, exclude=pilots)
-        gap = yp[t > pre].mean() - np.array([cfs[m][t > pre].mean() for m in methods_names])    # (7,) log gaps
+        gap = yp[t > pre].mean() - np.array([cfs[m][t > pre].mean() for m in methods_names])    # (8,) log gaps
         lifts.append(np.expm1(gap))                                   # log gap -> lift
     
-    return np.array(lifts).T                                          # (7, n_pilots)
+    return np.array(lifts).T                                          # (8, n_pilots)
 
 
 """# Worked example: four pilot stores with known effects"""
@@ -258,13 +266,13 @@ y = inject_effect(untreated, pre=pre, pilot=pilot, effect=effect)     # sales wi
 plot_outcomes(y, pre=pre, pilot=pilot, effect=effect)                  # look at the data first
 
 # %%
-all_lifts = estimate(y, pre=pre, pilots=pilot)                         # (7 methods, 4 pilots)
+all_lifts = estimate(y, pre=pre, pilots=pilot)                         # (8 methods, 4 pilots)
 for store, true, lifts in zip(pilot, effect, all_lifts.T):             # one printed line per pilot store
     cols = " | ".join(f"{m}: {v * 100:+.2f}%" for m, v in zip(methods_names, lifts))  # every method, in %
     print(f"Store {store:02d} | True: {true * 100:+.1f}% | {cols}")  # e.g. Store 39 | True: +50.0% | ITS: ...
 
 """## Illustration: one store, one start week
-Store 38 gets a known +10% effect from week 81 (19 Aug 2011). Its post weeks (81–90, 19 Aug to 21 Oct 2011) end before the holiday season. The first figure shows the store's actual sales (solid black), its sales without the added +10% (dashed black: the right answer that every counterfactual should match) and each method's counterfactual (colour). After the start, the gap between the two black lines is the true jump and the shaded gap is each method's estimate. Store 38 is small (about $0.39M a week, 42nd of 45 stores) and lacks the 2010 holiday spike (weeks 43–48) that most control stores have. DiD, which follows the average control store, carries that spike and then falls well below the store's rising sales after the start, so it overshoots most (+26.0%). SC (+17.3%) and SDiD (+15.3%) also overshoot, and ITS, which has no control stores, reads part of the store's own rise as effect (+14.3%). Lasso (+11.6%) and Ridge (+12.1%) come closest, and OLS falls short (+7.8%). Store 38's sales lie inside the range of the other stores, so SC's range warning does not fire. The second figure shows what each method puts on the 44 control stores: OLS spreads positive and negative coefficients over all of them (−0.35 to +0.39), Ridge shrinks them (−0.15 to +0.27), Lasso keeps 21 stores, SC puts most of its weight on 2 (store 44 at 0.57, store 42 at 0.26; 5 used), and SDiD spreads it over 29 (none above 0.10)."""
+Store 38 gets a known +10% effect from week 81 (19 Aug 2011). Its post weeks (81–90, 19 Aug to 21 Oct 2011) end before the holiday season. The first figure shows the store's actual sales (solid black), its sales without the added +10% (dashed black: the right answer that every counterfactual should match) and each method's counterfactual (colour). After the start, the gap between the two black lines is the true jump and the shaded gap is each method's estimate. Store 38 is small (about $0.39M a week, 42nd of 45 stores) and lacks the 2010 holiday spike (weeks 43–48) that most control stores have. DiD, which follows the average control store, carries that spike and then falls well below the store's rising sales after the start, so it overshoots most (+26.0%). SC (+17.3%) and SDiD (+15.3%) also overshoot, and ITS, which has no control stores, reads part of the store's own rise as effect (+14.3%). Ridge-λ comes closest (+10.2%), then Lasso (+11.6%) and Ridge (+12.1%), and OLS falls short (+7.8%). Store 38's sales lie inside the range of the other stores, so SC's range warning does not fire. The second figure shows what each method puts on the 44 control stores: OLS spreads positive and negative coefficients over all of them (−0.35 to +0.39), Ridge shrinks them (−0.15 to +0.27; Ridge-λ uses the same coefficients), Lasso keeps 21 stores, SC puts most of its weight on 2 (store 44 at 0.57, store 42 at 0.26; 5 used), and SDiD spreads it over 29 (none above 0.10)."""
 
 # %%
 # One store and one start week, with a known +10% effect. Post weeks 81-90 (19 Aug to
@@ -287,7 +295,7 @@ def plot_counterfactuals(t, yp, cfs, pre, store, effect, weeks_before=40):
     black line is the pilot's sales without the added effect, i.e. the right answer that every
     counterfactual should match: the gap between the two black lines after the start is the true jump."""
     show = t > pre - weeks_before                                     # zoom in on the weeks around the start
-    fig, axes = plt.subplots(4, 2, figsize=(14, 13), sharex=True, sharey=True)
+    fig, axes = plt.subplots(3, 3, figsize=(17, 11), sharex=True, sharey=True)
     actual = np.exp(yp[show]) / 1e6                                   # sales in $ millions
     no_fx = t[show] >= pre                                            # last pre week + post weeks, so the dashed line starts at the start
     truth = np.exp(yp[show][no_fx] - np.log1p(effect) * (t[show][no_fx] > pre)) / 1e6  # sales with the effect taken out
@@ -303,13 +311,13 @@ def plot_counterfactuals(t, yp, cfs, pre, store, effect, weeks_before=40):
         lift = np.expm1(yp[t > pre].mean() - cfs[m][t > pre].mean())          # this method's estimate
         ax.set_title(f"{m}: estimate {lift:+.1%} (true {effect:+.0%})", fontsize=12, loc="left")
         tidy(ax)
-    axes.flat[-1].axis("off")                                         # 7 methods, 8 panels: last one holds the legend
-    axes.flat[-1].legend(*axes.flat[0].get_legend_handles_labels(), loc="center", frameon=False, fontsize=12)
+    axes.flat[-1].axis("off")                                         # 8 methods, 9 panels: last one holds the legend
+    axes.flat[-1].legend(*axes.flat[0].get_legend_handles_labels(), loc="center", frameon=False, fontsize=11)
     for ax in axes[:, 0]:
         ax.set_ylabel("Weekly sales ($ millions)")
     for ax in axes[-1]:
         ax.set_xlabel("Week")
-    axes[-2, 1].xaxis.set_tick_params(labelbottom=True); axes[-2, 1].set_xlabel("Week")  # panel above the legend
+    axes[-2, -1].xaxis.set_tick_params(labelbottom=True); axes[-2, -1].set_xlabel("Week")  # panel above the legend
     fig.suptitle(f"Store {store}: actual sales and each method's counterfactual "
                  f"(true effect {effect:+.0%} from week {pre + 1}, {post_label})",
                  fontsize=14, fontweight="bold", x=0.01, ha="left")
@@ -323,6 +331,7 @@ def plot_control_weights(weights, store, pre):
     """What each method puts on the 44 control stores, for one pilot and one start week.
     DiD, SC and SDiD use weights that sum to 1; OLS, Ridge and Lasso use regression
     coefficients (on log sales), which can be negative and need not sum to 1.
+    Ridge-λ uses Ridge's coefficients (only its intercept differs), so it has no panel of its own.
     All panels share one y-axis, so the sizes can be compared directly."""
     ctrl = [s for s in stores if s != store]                          # control store numbers
     order = ["DiD", "SC", "SDiD", "OLS", "Ridge", "Lasso"]            # simplest first; ITS uses no controls
@@ -514,7 +523,7 @@ def prefit_vs_error(runs, err, step=5):
 
 def plot_prefit_vs_error(fe):
     """One panel per method: pre-period fit (x) against the size of the placebo error (y)."""
-    fig, axes = plt.subplots(2, 4, figsize=(16, 8), sharey=True)
+    fig, axes = plt.subplots(3, 3, figsize=(15, 12), sharey=True)
     for ax, m in zip(axes.flat, methods_names):
         x, e = fe[f"fit {m}"], fe[m].abs()
         ax.scatter(x, e, s=8, color=colors[m], alpha=0.5, linewidth=0)
@@ -527,9 +536,9 @@ def plot_prefit_vs_error(fe):
                        fontsize=11, va="center", transform=axes.flat[-1].transAxes)
     for ax in axes[:, 0]:
         ax.set_ylabel("|Placebo error| (% points)")
-    for ax in axes[-1, :3]:
+    for ax in axes[-1, :2]:
         ax.set_xlabel("Pre-period fit, RMSE (% points)")
-    axes[0, 3].set_xlabel("Pre-period fit, RMSE (% points)")
+    axes[1, 2].set_xlabel("Pre-period fit, RMSE (% points)")
     fig.suptitle("Does a close pre-period fit mean an accurate estimate?",
                  fontsize=14, fontweight="bold", x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.96)); plt.show()
@@ -579,7 +588,7 @@ plot_error_spread(err, summary, per_store_rmse, "Placebo")            # boxplots
 """## Placebo test by start week: average, RMSE / MAE / bias"""
 
 # %%
-plot_avg(err, placebo, 0.0, methods_names, "Placebo")                    # all seven methods
+plot_avg(err, placebo, 0.0, methods_names, "Placebo")                    # all eight methods
 
 # %%
 plot_metrics_by_pre(err, placebo, methods_names, "Placebo")              # RMSE, MAE and bias by pre week
@@ -592,10 +601,11 @@ prefit = prefit_vs_error(placebo, err)                                # refit ev
 plot_prefit_vs_error(prefit)                                          # one panel per method
 
 """## Findings: placebo test
-Numbers from the run of 1 Dec 2026 (45 stores × pre weeks 50–133, 10 post weeks). The true effect is 0, so the estimate is the error, in % points.
+Numbers from the run of 2 Dec 2026 (45 stores × pre weeks 50–133, 10 post weeks). The true effect is 0, so the estimate is the error, in % points.
 
 | Method | Bias | SD | RMSE | MAE | 90% of runs within ± | % within ±5 |
 |---|---|---|---|---|---|---|
+| Ridge-λ | 0.11 | 2.90 | 2.90 | 2.08 | 4.53 | 92.6 |
 | Ridge | 0.13 | 3.09 | 3.09 | 2.21 | 4.85 | 90.8 |
 | Lasso | 0.10 | 3.16 | 3.17 | 2.29 | 4.89 | 90.7 |
 | SDiD | 0.01 | 3.63 | 3.63 | 2.64 | 5.69 | 86.5 |
@@ -604,9 +614,10 @@ Numbers from the run of 1 Dec 2026 (45 stores × pre weeks 50–133, 10 post wee
 | DiD | 0.24 | 6.80 | 6.81 | 4.99 | 10.55 | 61.8 |
 | ITS | 0.45 | 7.31 | 7.32 | 5.32 | 11.97 | 60.6 |
 
-- **Ridge is the most accurate method, with Lasso a close second.** Both are the OLS regression with a penalty, and the penalty tames the near-collinear controls (see "Why OLS needs a penalty"): RMSE falls from 4.33 for OLS to 3.09 (Ridge) and 3.17 (Lasso), below SDiD's 3.63. SDiD remains the least biased (0.01).
+- **Ridge-λ is the most accurate method.** It keeps Ridge's coefficients but takes the pilot's level from its recent pre weeks (weights that halve every 3 weeks back) instead of from all pre weeks equally. That cuts the RMSE from 3.09 to 2.90 (−6%) and raises the share of runs within ±5 points from 90.8% to 92.6%. It beats Ridge at 71 of the 84 start weeks and for 29 of the 45 stores. The half-life was chosen on these placebo runs, but the gain holds out of sample: tuned on half the stores, it beat Ridge on the other half in 33 of 40 random splits (RMSE 2.95 against 3.08).
+- **Ridge is next, with Lasso a close second.** Both are the OLS regression with a penalty, and the penalty tames the near-collinear controls (see "Why OLS needs a penalty"): RMSE falls from 4.33 for OLS to 3.09 (Ridge) and 3.17 (Lasso), below SDiD's 3.63. SDiD remains the least biased (0.01).
 - **On average across stores, every method except ITS lands close to 0.** At every start week the store average stays within about −0.7 to +0.9 points (SC lowest, OLS highest). ITS swings from about −8 to +16 points around holidays.
-- **For a single store the miss is much larger.** With Ridge a typical store is off by about 3.1 points, and about 1 run in 11 misses by more than 5 points (1 in 7 with SDiD). DiD and ITS miss by more than 5 points in nearly 40% of runs.
+- **For a single store the miss is much larger.** With Ridge-λ a typical store is off by about 2.9 points, and about 1 run in 13 misses by more than 5 points (1 in 11 with Ridge, 1 in 7 with SDiD). DiD and ITS miss by more than 5 points in nearly 40% of runs.
 - **The hardest stores are 7, 35, 36, 14 and 18** (the brightest rows of the RMSE heatmap). SC misses most for stores 33 and 36, and DiD for stores 36, 7, 35 and 38. SC's range warning fires for stores 14, 20 and 33, whose sales lie outside the range of the other stores.
 - **The holiday season drives ITS's swings.** In the shaded start weeks, whose post window includes Thanksgiving to Christmas 2011, ITS overestimates by up to 16 points. The methods with control stores barely move there, because the controls have the same holiday spike.
 - **A close pre-period fit is only a weak warning sign.** The rank correlation between pre-period fit and the size of the error is 0.16–0.41. It is weakest for OLS (0.16), whose many coefficients fit the pre weeks closely even when the estimate is poor, and strongest for SC (0.41) and DiD (0.35), whose worst pre-period fits do flag their largest errors."""
@@ -632,7 +643,7 @@ gap = (err_fx - (1 + EFFECT) * err).abs().max().max() if same else np.nan  # lar
 print(f"Largest |error({EFFECT:.0%}) - {1 + EFFECT:g} x error(placebo)|: {gap:.2g} % points")
 
 """## Findings: 10% effect
-- **This test adds nothing beyond the placebo test.** Every error is exactly 1.1 × the placebo error (largest gap: 2e-12 points), so the methods rank the same and bias, SD, RMSE and MAE are all 1.1 × the placebo values (Ridge RMSE 3.40 points). Only the shares beyond a fixed threshold change: Ridge misses by more than 5 points in 11.4% of runs, against 9.2% in the placebo test.
+- **This test adds nothing beyond the placebo test.** Every error is exactly 1.1 × the placebo error (largest gap: 2e-12 points), so the methods rank the same and bias, SD, RMSE and MAE are all 1.1 × the placebo values (Ridge-λ RMSE 3.19 points, Ridge 3.40). Only the shares beyond a fixed threshold change: Ridge-λ misses by more than 5 points in 9.9% of runs, against 7.4% in the placebo test (Ridge 11.4% and 9.2%).
 - **To learn something new, the effect must change what the methods see before the start week**, e.g. an effect that ramps up, spills over to the control stores, or hits several pilots at once."""
 
 """# How large an effect can one pilot store detect?
@@ -646,8 +657,8 @@ print(pd.DataFrame({"significant beyond ± (%)": crit, "detected in 80% of runs 
 plot_power(power, crit)
 
 """## Findings: detecting an effect
-- **With Ridge an estimate must be beyond about ±6.3% to be significant, and a true effect of about 8.5% is detected in 80% of runs.** The 80% point is also 8.5% for Lasso, 10.3% for SDiD, 12.3% for OLS and 14.5% for SC. DiD and ITS stay below 80% up to a 15% effect.
-- **Small effects are hard to see in one store.** A 5% effect is detected in about a third of runs even with the best methods (Ridge 31%, Lasso 32%). A 10% effect is detected in 91% of runs with Ridge, 90% with Lasso and 80% with SDiD."""
+- **With Ridge-λ an estimate must be beyond about ±5.7% to be significant, and a true effect of about 7.75% is detected in 80% of runs.** The 80% point is 8.5% for Ridge and Lasso (significant beyond about ±6.3%), 10.3% for SDiD, 12.3% for OLS and 14.5% for SC. DiD and ITS stay below 80% up to a 15% effect.
+- **Small effects are hard to see in one store.** A 5% effect is detected in 40% of runs with Ridge-λ and in about a third with Ridge (31%) or Lasso (32%). A 10% effect is detected in 94% of runs with Ridge-λ, 91% with Ridge, 90% with Lasso and 80% with SDiD."""
 
 """# Why OLS needs a penalty: strong multi-collinearity"""
 

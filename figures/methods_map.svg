@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="Helvetica, Arial, sans-serif">
-  <title>The seven methods, grouped by how they build the counterfactual</title>
-  <rect width="960" height="420" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 514" width="960" height="514" font-family="Helvetica, Arial, sans-serif">
+  <title>The eight methods, grouped by how they build the counterfactual</title>
+  <rect width="960" height="514" fill="#ffffff"/>
   <text x="24" y="34" font-size="20" font-weight="bold" fill="#1f1f1d">How each method builds the counterfactual</text>
-  <text x="24" y="56" font-size="13" fill="#52514e">All seven work on log weekly sales and are fitted on the pre weeks only. Colours match the notebook's figures.</text>
+  <text x="24" y="56" font-size="13" fill="#52514e">All eight work on log weekly sales and are fitted on the pre weeks only. Colours match the notebook's figures.</text>
 
   <!-- column headers -->
   <g font-size="15" font-weight="bold" fill="#1f1f1d">
@@ -15,8 +15,8 @@
     <text x="270" y="110">weights are ≥ 0 and sum to 1</text>
     <text x="620" y="110">coefficients can be any size or sign</text>
   </g>
-  <line x1="250" y1="76" x2="250" y2="400" stroke="#e4e3df" stroke-width="1"/>
-  <line x1="600" y1="76" x2="600" y2="400" stroke="#e4e3df" stroke-width="1"/>
+  <line x1="250" y1="76" x2="250" y2="494" stroke="#e4e3df" stroke-width="1"/>
+  <line x1="600" y1="76" x2="600" y2="494" stroke="#e4e3df" stroke-width="1"/>
 
   <!-- card helper layout: rect with colour strip on the left -->
   <!-- ITS -->
@@ -63,14 +63,20 @@
   <rect x="620" y="220" width="6" height="84" fill="#2a78d6"/>
   <text x="638" y="244" font-size="15" font-weight="bold" fill="#1f1f1d">Ridge</text>
   <text x="638" y="265" font-size="12" fill="#52514e">OLS plus an L2 penalty that shrinks every</text>
-  <text x="638" y="281" font-size="12" fill="#52514e">coefficient; penalty set by leave-one-out</text>
-  <text x="638" y="297" font-size="12" fill="#52514e">cross-validation on the pre weeks</text>
+  <text x="638" y="281" font-size="12" fill="#52514e">coefficient; fixed penalty α = 6, closed-form</text>
+  
+  <!-- Ridge-λ -->
+  <rect x="620" y="314" width="316" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="620" y="314" width="6" height="84" fill="#123c75"/>
+  <text x="638" y="338" font-size="15" font-weight="bold" fill="#1f1f1d">Ridge-λ</text>
+  <text x="638" y="359" font-size="12" fill="#52514e">Ridge's coefficients, with the intercept taken</text>
+  <text x="638" y="375" font-size="12" fill="#52514e">from the recent pre weeks (weights halve every</text>
+  <text x="638" y="391" font-size="12" fill="#52514e">3 weeks back) instead of all of them equally</text>
 
   <!-- Lasso -->
-  <rect x="620" y="314" width="316" height="84" rx="5" fill="#f6f5f2"/>
-  <rect x="620" y="314" width="6" height="84" fill="#eb6834"/>
-  <text x="638" y="338" font-size="15" font-weight="bold" fill="#1f1f1d">Lasso</text>
-  <text x="638" y="359" font-size="12" fill="#52514e">OLS plus an L1 penalty that sets many</text>
-  <text x="638" y="375" font-size="12" fill="#52514e">coefficients to 0; penalty set by 5-fold</text>
-  <text x="638" y="391" font-size="12" fill="#52514e">cross-validation on blocks of pre weeks</text>
+  <rect x="620" y="408" width="316" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="620" y="408" width="6" height="84" fill="#eb6834"/>
+  <text x="638" y="432" font-size="15" font-weight="bold" fill="#1f1f1d">Lasso</text>
+  <text x="638" y="453" font-size="12" fill="#52514e">OLS plus an L1 penalty that sets many</text>
+  <text x="638" y="469" font-size="12" fill="#52514e">coefficients to 0; fixed penalty α = 0.001</text>
 </svg>
