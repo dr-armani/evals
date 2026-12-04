@@ -30,7 +30,7 @@
 
     <rect x="606" y="60" width="164" height="104" rx="6" fill="#eef4fb" stroke="#2a78d6"/>
     <text x="688" y="86" font-size="14" font-weight="bold" fill="#1f1f1d">4. Estimate</text>
-    <text x="688" y="110">7 methods build a</text>
+    <text x="688" y="110">8 methods build a</text>
     <text x="688" y="126">counterfactual and</text>
     <text x="688" y="142">estimate the lift</text>
 
