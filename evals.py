@@ -14,12 +14,11 @@ import kagglehub                     # downloads Kaggle datasets (cached locally
 import numpy as np                   # arrays and linear algebra
 import pandas as pd                  # tables: stores as rows, weeks as columns
 import matplotlib.pyplot as plt      # plotting
-from scipy.optimize import minimize  # constrained least squares for the SC / SDiD weights
-from sklearn.linear_model import Lasso  # L1-penalised regression (Ridge is a closed form in numpy)
+from methods import METHODS, fit_counterfactuals  # the eight estimators, in methods.py
 
 # %%
 # Settings used throughout the notebook.
-methods_names = ['ITS', 'DiD', 'SC', 'SDiD', 'OLS', 'Ridge', 'Lasso', 'Ridge-λ']  # row order of estimate()'s output
+methods_names = METHODS  # ITS, DiD, SC, SDiD, OLS, Ridge, Lasso, Ridge-λ: row order of estimate()'s output
 PALETTE = ['#e34948', '#6250d6', '#008300', '#1baf7a', '#eda100', '#2a78d6', '#eb6834', '#123c75']
 #           red        violet     green      aqua       yellow     blue       orange     navy
 
@@ -76,121 +75,11 @@ season_weeks = [w for a, b in zip(ends[::2], ends[1::2]) for w in range(a, b + 1
 print("Holiday season (Thanksgiving to Christmas), weeks:", season_weeks)
 
 """# Methods: eight estimators of the lift
-![The eight methods grouped by how they build the counterfactual: the pilot's own history, a weighted average of the controls, or a regression on the controls](figures/methods_map.svg)"""
+![The eight methods grouped by how they build the counterfactual: the pilot's own history, a weighted average of the controls, or a regression on the controls](figures/methods_map.svg)
+
+The estimators are in `methods.py`: `fit_counterfactuals()` fits all eight for one pilot store (with `fit_weights()` for SC and SDiD, and `penalized_coefs()` for Ridge and Lasso). `estimate()` below turns them into lifts."""
 
 # %%
-def fit_weights(X, target, intercept=True, l2=0.0):
-    """Weights w in [0, 1] summing to 1 (plus a free intercept b if `intercept`) that minimise
-    ||X w + b - target||^2 + l2 * ||w||^2. Used for SC and for both SDiD weight sets."""
-    X, target = np.asarray(X, float), np.asarray(target, float)   # plain arrays: much faster than pandas here
-    n = X.shape[1]                                                # number of weights
-    if intercept:  # only SDiD fits an intercept; SC does not
-        X = np.column_stack([X, np.ones(len(X))])                 # extra column of ones; its coefficient is b
-    k = X.shape[1] - n                                            # 1 with an intercept, 0 without
-    pen = np.r_[np.full(n, l2), np.zeros(k)]                      # ridge penalty on the weights, never on b
-    res = minimize(                                               # solve the constrained least-squares problem
-        lambda z: np.sum((X @ z - target) ** 2) + pen @ z ** 2,   # objective: squared error + penalty
-        x0=np.r_[np.ones(n) / n, np.zeros(k)],                    # start from equal weights and b = 0
-        jac=lambda z: 2 * X.T @ (X @ z - target) + 2 * pen * z,   # exact gradient (~20x faster than finite differences)
-        bounds=[(0, 1)] * n + [(None, None)] * k,                 # each weight in [0, 1]; b unbounded
-        constraints={"type": "eq", "fun": lambda z: z[:n].sum() - 1,   # weights sum to 1 ...
-                     "jac": lambda z: np.r_[np.ones(n), np.zeros(k)]},  # ... and that constraint's gradient
-        method="SLSQP", options={"maxiter": 500},                 # SLSQP handles bounds + equality constraints
-    )
-    if not res.success: 
-        raise RuntimeError(res.message)  # the message says why SLSQP stopped
-    return res.x[:n]                     # the weights only, without b (it is cancelled out) 
-
-# Fixed penalties: 
-RIDGE_ALPHA = 6       # any value from 4 to 8 is within 0.02 points of the best
-LASSO_ALPHA = 0.001   # any value from 0.00075 to 0.0015 is within 0.02 points of the best
-RIDGE_HALF_LIFE = 3   # Ridge-λ's week weights halve every 3 weeks back; any value from 2 to 4 is within 0.02 points of the best
-
-def penalized_coefs(X, y):
-    """Ridge and Lasso fits of one pilot's pre weeks y (n_pre,) on the controls X (n_pre, n_ctrl), both in log sales.
-    Each control is standardised over the pre weeks, so the penalty treats every control store alike;
-    X and y are also centred, so the intercept is left out of the fit and never penalised.
-    Returns (intercepts (2,), coefs (2, n_ctrl)) on the scale of log sales; index 0 = Ridge, 1 = Lasso."""
-    mu, sd = X.mean(0), X.std(0)                                  # (n_ctrl,), (n_ctrl,): per control, over the pre weeks
-    Z, yc = (X - mu) / sd, y - y.mean()                           # standardised controls, centred pilot
-    ridge = np.linalg.solve(Z.T @ Z + RIDGE_ALPHA * np.eye(Z.shape[1]), Z.T @ yc)  # closed form: (Z'Z + aI)^-1 Z'yc
-    lasso = Lasso(alpha=LASSO_ALPHA, fit_intercept=False, max_iter=10000).fit(Z, yc).coef_  # no closed form
-    # Back to log sales: y.mean() + Z @ b = (y.mean() - (b / sd) @ mu) + X @ (b / sd)
-    B = np.vstack([ridge, lasso]) / sd                            # (2, n_ctrl) coefficients on log sales, row 0 Ridge, row 1 Lasso
-    return y.mean() - B @ mu, B                                   # intercepts (2,), coefficients (2, n_ctrl)
-
-# %%
-def fit_counterfactuals(y, pre, pilot, post=POST, exclude=()):
-    """Fit the eight methods for one pilot store, on log sales.
-    pre  = last untreated week; post = number of weeks after pre to use (None = all remaining).
-    Weeks after pre + post are dropped for every method. exclude = other stores to leave out of
-    the controls (estimate() uses it for the other pilots).
-    Returns (weeks, pilot's log sales, {method: counterfactual for every week},
-    {method: weight or coefficient on every control store's log sales})."""
-    
-    assert pilot in set(y.index), f"unknown pilot: {pilot}"           # every pilot must be a real store
-    assert (y > 0).all().all(), "Log needs strictly positive y"       # also fails on NaN (missing weeks)
-
-    Y = np.log(y.sort_index(axis=1))                                  # (N, T) log sales, weeks in order
-    t = Y.columns.to_numpy(float)                                     # (T,) week numbers, aligned with Y
-    if post is not None:                                              # keep only the first `post` post weeks
-        Y, t = Y.loc[:, t <= pre + post], t[t <= pre + post]          # drop the later weeks from both Y and t
-    is_pre = t <= pre                                                 # pre-week mask
-    n_pre, n_post = is_pre.sum(), (~is_pre).sum()                     # number of pre and post weeks
-    assert n_pre >= 2 and n_post >= 1, "need ≥2 pre and ≥1 post week"  # DiD/SC/SDiD need a pre trend and a post mean
-    Yc, yp = Y.drop(index=list({pilot, *exclude})).to_numpy(), Y.loc[pilot].to_numpy()  # controls (n_ctrl, T), pilot (T,)
-    Yc_pre, Yc_post = Yc[:, is_pre], Yc[:, ~is_pre].mean(1)         # (n_ctrl, n_pre), (n_ctrl,) = post weeks averaged
-    yp_pre = yp[is_pre]   # (n_pre,)
-    n_ctrl = len(Yc)                                                  # number of control stores
-    cfs, weights = {}, {}                                             # {method: (T,) counterfactual}, {method: (n_ctrl,) weights}
-    # The effect is the gap "actual - counterfactual" after pre; estimate() averages it over the post weeks.
-
-    ## ITS: regress the pilot's log sales on [1, week, after-pre dummy]; the dummy's coefficient is the jump.
-    X = np.column_stack([np.ones_like(t), t, t > pre])                # (T, 3); the bool column becomes 0/1
-    b = np.linalg.lstsq(X, yp, rcond=None)[0]                         # intercept, trend, jump
-    cfs["ITS"] = b[0] + b[1] * t                                      # the trend line without the jump; post gap = jump
-
-    ## DiD: counterfactual = pilot's pre mean + the controls' average change from their pre mean.
-    cfs["DiD"] = Yc.mean(0) + yp_pre.mean() - Yc_pre.mean()
-    weights["DiD"] = np.full(n_ctrl, 1 / n_ctrl)                      # every control counts equally
-
-    ## SC (no intercept): pilot's pre weeks ≈ weighted average of the controls' pre weeks.
-    # Weights in [0, 1] summing to 1 cannot reproduce a pilot whose level lies outside the controls' range (e.g. the largest store), so warn when that happens.
-    if not Yc_pre.mean(1).min() <= yp_pre.mean() <= Yc_pre.mean(1).max():  # pilot's pre mean outside the controls' range
-        warnings.warn(f"SC: pilot {pilot} lies outside the control stores' range; "  # SC caveat; the placebo loop counts these
-                      "the SC estimate is likely biased (SDiD's intercept handles this).")
-    w = fit_weights(Yc_pre.T, yp_pre, intercept=False)                # (n_ctrl,) unit weights
-    cfs["SC"], weights["SC"] = w @ Yc, w                              # counterfactual = weighted controls
-
-    ## SDiD (Arkhangelsky et al. 2021): unit weights with intercept + ridge, time weights with intercept.
-    l2 = np.sqrt(n_post) * np.diff(Yc_pre, axis=1).var(ddof=1) * n_pre  # zeta^2 * T_pre, zeta^2 = sqrt(T_post) * var(week-to-week changes)
-    w = fit_weights(Yc_pre.T, yp_pre, l2=l2)                          # (n_ctrl,) unit weights
-    lam = fit_weights(Yc_pre, Yc_post)                                # (n_pre,) pre weeks that best predict the post mean
-    cfs["SDiD"], weights["SDiD"] = w @ Yc + (yp_pre - w @ Yc_pre) @ lam, w     # weighted controls + weighted pre gap
-
-    ## OLS regresses the pilot's pre weeks on an intercept + all the controls.
-    # It needs more pre weeks than coefficients (n_ctrl + 1).
-    assert n_pre > n_ctrl + 1, f"{n_pre} pre weeks for {n_ctrl + 1} coefficients (need > {n_ctrl + 1})."   
-    beta = np.linalg.lstsq(np.column_stack([np.ones(n_pre), Yc_pre.T]), yp_pre, rcond=None)[0]  # (1 + n_ctrl,) intercept, coefficients
-    cfs["OLS"], weights["OLS"] = beta[0] + beta[1:] @ Yc, beta[1:]
-
-    ## Ridge and Lasso: the OLS regression with a penalty. 
-    # The controls are highly collinear (see "Why OLS needs a penalty"), which makes plain OLS coefficients unstable. 
-    # Ridge shrinks all the coefficients, Lasso sets many to 0. 
-    a, w = penalized_coefs(Yc_pre.T, yp_pre)
-    cfs["Ridge"], weights["Ridge"] = a[0] + w[0] @ Yc, w[0]                   
-    cfs["Lasso"], weights["Lasso"] = a[1] + w[1] @ Yc, w[1]
-
-    ## Ridge-λ: Ridge's coefficients plus weights on the pre weeks, as in SDiD. Ridge's intercept a[0] is the plain
-    # average of the pre-week gap (pilot - w @ controls); Ridge-λ averages that gap with weights that halve every
-    # RIDGE_HALF_LIFE weeks back, so the level follows the pilot's recent weeks. Equal weights give Ridge back.
-    lam_r = 0.5 ** ((pre - t[is_pre]) / RIDGE_HALF_LIFE)             # (n_pre,) 1 for the last pre week, halving every RIDGE_HALF_LIFE weeks back
-    lam_r /= lam_r.sum()                                              # weights sum to 1, like SDiD's week weights
-    cfs["Ridge-λ"], weights["Ridge-λ"] = w[0] @ Yc + lam_r @ (yp_pre - w[0] @ Yc_pre), w[0]   # same coefficients as Ridge
-
-    return t, yp, cfs, weights
-
-
 def estimate(y, pre, pilots, post=POST):
     """Lift of each pilot store (0.05 = +5%) by the eight methods: the pilot's actual log sales
     minus each counterfactual from fit_counterfactuals(), averaged over the post weeks. With several pilots,
@@ -280,7 +169,7 @@ Store 38 gets a known +10% effect from week 81 (19 Aug 2011). Its post weeks (81
 ex_store, ex_pre = 38, 80                          # pilot store and last pre week
 EFFECT = 0.10         # true lift in the effect test: +10%
 y_ex = inject_effect(untreated, pre=ex_pre, pilot=ex_store, effect=EFFECT)  # sales + 10% after pre
-t_ex, yp_ex, cfs_ex, weights_ex = fit_counterfactuals(y_ex, ex_pre, ex_store)
+t_ex, yp_ex, cfs_ex, weights_ex = fit_counterfactuals(y_ex, ex_pre, ex_store, POST)
 
 # %%
 def tidy(ax, **grid):
@@ -513,7 +402,7 @@ def prefit_vs_error(runs, err, step=5):
         for pre in pre_range[::step]:
             with warnings.catch_warnings():                       # SC range warnings were already counted in the placebo test
                 warnings.simplefilter("ignore")
-                t, yp, cfs, _ = fit_counterfactuals(untreated, pre, store)
+                t, yp, cfs, _ = fit_counterfactuals(untreated, pre, store, POST)
             fit = {m: np.sqrt(np.mean((yp[t <= pre] - p[t <= pre]) ** 2)) * 100 for m, p in cfs.items()}
             out.append({"Store": store, "pre": pre, **{f"fit {m}": v for m, v in fit.items()}})
     fits = pd.DataFrame(out)

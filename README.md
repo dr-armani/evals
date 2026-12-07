@@ -124,6 +124,7 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 |---|---|
 | `Evals.ipynb` | The main notebook, saved with all outputs from the latest run. GitHub displays it with its figures; if it fails to load, open it on [nbviewer](https://nbviewer.org/github/dr-armani/evals/blob/main/Evals.ipynb) |
 | `evals.py` | The same code as a plain Python script; its `# %%` markers are the notebook's cells |
+| `methods.py` | The eight estimators (`fit_counterfactuals()`, with `fit_weights()` and `penalized_coefs()`), imported by the notebook. Importable on its own, without running the notebook, for other panels: `log=False` for levels, penalties as arguments, and a minimum-norm OLS when there are fewer pre periods than controls (used by [SDiD](https://github.com/dr-armani/SDiD)) |
 | `requirements.txt` | The Python packages, pinned to the tested versions |
 | `figures/` | The diagrams (`study_design.svg`, `pipeline.svg`, `methods_map.svg`) and other figures and images |
 
@@ -165,4 +166,4 @@ python evals.py
 
 The full notebook takes about 8 minutes. The placebo and 10% effect loops need about 3.5 minutes each, and the pre-period fit check under a minute, with the solver fitting weights and the penalised regressions for every store and start week. Set `PRE_STEP = 5` in the first cell of the evaluation section, next to the first start week (`PRE_MIN`), to use every 5th start week instead (under a minute per loop). The settings cell near the top holds the other settings: the methods and their colours and the 10-week post period (`POST`). The size of the injected effect (`EFFECT`) is set where it is used: in the one-store illustration (with its pilot store and start week, `ex_store` and `ex_pre`) and at the start of the 10% effect test.
 
-`evals.py` and `Evals.ipynb` contain the same code. If you change one, change the other to match. 
+`evals.py` and `Evals.ipynb` contain the same code. If you change one, change the other to match. The estimators are in `methods.py`, which both import. 
