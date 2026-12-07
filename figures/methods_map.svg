@@ -58,25 +58,25 @@
   <text x="638" y="187" font-size="12" fill="#52514e">(45 in all), no penalty: unstable, because</text>
   <text x="638" y="203" font-size="12" fill="#52514e">the controls move together</text>
 
-  <!-- Ridge -->
-  <rect x="620" y="220" width="316" height="84" rx="5" fill="#f6f5f2"/>
-  <rect x="620" y="220" width="6" height="84" fill="#2a78d6"/>
-  <text x="638" y="244" font-size="15" font-weight="bold" fill="#1f1f1d">Ridge</text>
-  <text x="638" y="265" font-size="12" fill="#52514e">OLS plus an L2 penalty that shrinks every</text>
-  <text x="638" y="281" font-size="12" fill="#52514e">coefficient; fixed penalty α = 6, closed-form</text>
-  
-  <!-- Ridge-λ -->
-  <rect x="620" y="314" width="316" height="84" rx="5" fill="#f6f5f2"/>
-  <rect x="620" y="314" width="6" height="84" fill="#123c75"/>
-  <text x="638" y="338" font-size="15" font-weight="bold" fill="#1f1f1d">Ridge-λ</text>
-  <text x="638" y="359" font-size="12" fill="#52514e">Ridge's coefficients, with the intercept taken</text>
-  <text x="638" y="375" font-size="12" fill="#52514e">from the recent pre weeks (weights halve every</text>
-  <text x="638" y="391" font-size="12" fill="#52514e">3 weeks back) instead of all of them equally</text>
-
   <!-- Lasso -->
+  <rect x="620" y="220" width="316" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="620" y="220" width="6" height="84" fill="#eb6834"/>
+  <text x="638" y="244" font-size="15" font-weight="bold" fill="#1f1f1d">Lasso</text>
+  <text x="638" y="265" font-size="12" fill="#52514e">OLS plus an L1 penalty that sets many</text>
+  <text x="638" y="281" font-size="12" fill="#52514e">coefficients to 0; fixed penalty α = 0.001</text>
+
+  <!-- Ridge -->
+  <rect x="620" y="314" width="316" height="84" rx="5" fill="#f6f5f2"/>
+  <rect x="620" y="314" width="6" height="84" fill="#2a78d6"/>
+  <text x="638" y="338" font-size="15" font-weight="bold" fill="#1f1f1d">Ridge</text>
+  <text x="638" y="359" font-size="12" fill="#52514e">OLS plus an L2 penalty that shrinks every</text>
+  <text x="638" y="375" font-size="12" fill="#52514e">coefficient; fixed penalty α = 6, closed-form</text>
+
+  <!-- Ridge-λ -->
   <rect x="620" y="408" width="316" height="84" rx="5" fill="#f6f5f2"/>
-  <rect x="620" y="408" width="6" height="84" fill="#eb6834"/>
-  <text x="638" y="432" font-size="15" font-weight="bold" fill="#1f1f1d">Lasso</text>
-  <text x="638" y="453" font-size="12" fill="#52514e">OLS plus an L1 penalty that sets many</text>
-  <text x="638" y="469" font-size="12" fill="#52514e">coefficients to 0; fixed penalty α = 0.001</text>
+  <rect x="620" y="408" width="6" height="84" fill="#123c75"/>
+  <text x="638" y="432" font-size="15" font-weight="bold" fill="#1f1f1d">Ridge-λ</text>
+  <text x="638" y="453" font-size="12" fill="#52514e">Ridge's coefficients, with the intercept taken</text>
+  <text x="638" y="469" font-size="12" fill="#52514e">from the recent pre weeks (weights halve every</text>
+  <text x="638" y="485" font-size="12" fill="#52514e">3 weeks back) instead of all of them equally</text>
 </svg>
