@@ -65,7 +65,7 @@ def fit_counterfactuals(y, pre, pilot, post=None, exclude=(), log=True,
     the controls (estimate() uses it for the other pilots).
     ridge_alpha, lasso_alpha, half_life = Ridge / Lasso penalties and Ridge-λ's half-life (in periods).
     ftol = SLSQP tolerance for the SC and SDiD weights (see fit_weights).
-    Returns (periods, pilot's (log) y, {method: counterfactual for every period},
+    Returns ({method: counterfactual (log) y in every period up to pre + post, in time order},
     {method: weight or coefficient on every control's (log) y})."""
 
     assert pilot in set(y.index), f"unknown pilot: {pilot}"           # every pilot must be a real unit
@@ -130,4 +130,4 @@ def fit_counterfactuals(y, pre, pilot, post=None, exclude=(), log=True,
     lam_r /= lam_r.sum()                                              # weights sum to 1, like SDiD's time weights
     cfs["Ridge-λ"], weights["Ridge-λ"] = w[0] @ Yc + lam_r @ (yp_pre - w[0] @ Yc_pre), w[0]   # same coefficients as Ridge
 
-    return t, yp, cfs, weights
+    return cfs, weights

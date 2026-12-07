@@ -88,8 +88,9 @@ def estimate(y, pre, pilots, post=POST):
     pilots = list(np.atleast_1d(pilots))                               # accept one store or several
     lifts = []
     for p in pilots:                                                   # one pilot at a time
-        t, yp, cfs, _ = fit_counterfactuals(y, pre, p, post, exclude=pilots)
-        gap = yp[t > pre].mean() - np.array([cfs[m][t > pre].mean() for m in methods_names])    # (8,) log gaps
+        cfs, _ = fit_counterfactuals(y, pre, p, post, exclude=pilots)
+        t = y.columns[:len(cfs["ITS"])]                               # weeks the counterfactuals cover
+        gap = np.log(y.loc[p, t[t > pre]]).mean() - np.array([cfs[m][t > pre].mean() for m in methods_names])    # (8,) log gaps
         lifts.append(np.expm1(gap))                                   # log gap -> lift
     
     return np.array(lifts).T                                          # (8, n_pilots)
@@ -169,7 +170,9 @@ Store 38 gets a known +10% effect from week 81 (19 Aug 2011). Its post weeks (81
 ex_store, ex_pre = 38, 80                          # pilot store and last pre week
 EFFECT = 0.10         # true lift in the effect test: +10%
 y_ex = inject_effect(untreated, pre=ex_pre, pilot=ex_store, effect=EFFECT)  # sales + 10% after pre
-t_ex, yp_ex, cfs_ex, weights_ex = fit_counterfactuals(y_ex, ex_pre, ex_store, POST)
+cfs_ex, weights_ex = fit_counterfactuals(y_ex, ex_pre, ex_store, POST)
+t_ex = y_ex.columns[:len(cfs_ex["ITS"])].to_numpy()               # weeks up to ex_pre + POST
+yp_ex = np.log(y_ex.loc[ex_store, t_ex]).to_numpy()               # the pilot's actual log sales
 
 # %%
 def tidy(ax, **grid):
@@ -402,8 +405,9 @@ def prefit_vs_error(runs, err, step=5):
         for pre in pre_range[::step]:
             with warnings.catch_warnings():                       # SC range warnings were already counted in the placebo test
                 warnings.simplefilter("ignore")
-                t, yp, cfs, _ = fit_counterfactuals(untreated, pre, store, POST)
-            fit = {m: np.sqrt(np.mean((yp[t <= pre] - p[t <= pre]) ** 2)) * 100 for m, p in cfs.items()}
+                cfs, _ = fit_counterfactuals(untreated, pre, store, POST)
+            yp = np.log(untreated.loc[store, :pre]).to_numpy()   # the pilot's pre weeks
+            fit = {m: np.sqrt(np.mean((yp - p[:len(yp)]) ** 2)) * 100 for m, p in cfs.items()}
             out.append({"Store": store, "pre": pre, **{f"fit {m}": v for m, v in fit.items()}})
     fits = pd.DataFrame(out)
     print(f"Refitted {len(fits)} runs in {time.time() - t0:.0f}s")
