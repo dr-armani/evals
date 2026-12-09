@@ -1,6 +1,6 @@
 """The eight estimators of the lift, importable without running the notebook:
     from methods import fit_counterfactuals
-Used by evals.py / Evals.ipynb (Walmart stores) and by other panels (e.g. github.com/dr-armani/SDiD).
+Used by evals.py / Evals.ipynb (Walmart stores) and by other panels (e.g. github.com/dr-armani/quasi-experimentation).
 y is a wide table: one row per unit, one column per period (numbers in time order)."""
 import warnings                          # SC range warning
 import numpy as np                       # arrays and linear algebra

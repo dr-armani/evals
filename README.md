@@ -18,7 +18,7 @@ The most reliable way to estimate it is a **randomized experiment** (an A/B test
 
 **Quasi-experimental methods** fill this gap. They use the stores that did *not* get the new manager or agent as a comparison group, and their history before the change, to build the counterfactual from observational data. Common examples are interrupted time series, difference-in-differences, synthetic control ([Abadie, Diamond and Hainmueller 2010](https://doi.org/10.1198/jasa.2009.ap08746)) and synthetic difference-in-differences ([Arkhangelsky et al. 2021](https://doi.org/10.1257/aer.20190159)). Each rests on different assumptions about how the treated store would have behaved without the change, and those assumptions hold better in some settings than others. With a single treated store, the choice of method can change the answer by several percentage points.
 
-The same reasoning applies whoever or whatever is being evaluated: a new human manager against the previous one (**human vs. human**), an AI agent against human management (**AI vs. human**), or a new version of an agent against the current one (**AI vs. AI**). It also applies to individual pay for performance. [`SDiD.py`](https://github.com/dr-armani/SDiD/blob/main/SDiD.py) in the companion repo [SDiD](https://github.com/dr-armani/SDiD), for example, sets a player's bonus from the home runs he hit *beyond* a counterfactual built from peer players, not from his raw total.
+The same reasoning applies whoever or whatever is being evaluated: a new human manager against the previous one (**human vs. human**), an AI agent against human management (**AI vs. human**), or a new version of an agent against the current one (**AI vs. AI**). It also applies to individual pay for performance. [`bonds.py`](https://github.com/dr-armani/quasi-experimentation/blob/main/bonds.py) in the companion repo [quasi-experimentation](https://github.com/dr-armani/quasi-experimentation), for example, measures the home runs Barry Bonds hit in 2001 *beyond* a counterfactual built from peer players, the part a performance bonus should reward, not his raw total.
 
 
 ## Objective
@@ -112,7 +112,7 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 
 ## Limitations
 
-- **The added effect is a constant step.** It starts in full in the first week and only changes the pilot's post weeks. A real manager or AI agent may improve sales gradually, change the store before the official start, or affect nearby control stores (for example by drawing their customers). None of these is tested here; [`Simulation.py`](https://github.com/dr-armani/SDiD/blob/main/Simulation.py) in the companion repo SDiD has helpers for effects that ramp up gradually.
+- **The added effect is a constant step.** It starts in full in the first week and only changes the pilot's post weeks. A real manager or AI agent may improve sales gradually, change the store before the official start, or affect nearby control stores (for example by drawing their customers). None of these is tested here.
 - **One pilot store at a time.** Evaluating the same manager or agent across several stores would reduce the noise, but is not tested here.
 - **No confidence intervals.** The study measures each method's error over many runs, but does not compute a confidence interval for a single estimate. With one treated store, placebo runs like these are the usual way to build one.
 - **One outcome and one retailer.** Results may differ for other KPIs (margins, customer satisfaction, staff turnover) and other businesses.
@@ -124,7 +124,7 @@ The notebook has the full tables and figures, including the raw weekly sales of 
 |---|---|
 | `Evals.ipynb` | The main notebook, saved with all outputs from the latest run. GitHub displays it with its figures; if it fails to load, open it on [nbviewer](https://nbviewer.org/github/dr-armani/evals/blob/main/Evals.ipynb) |
 | `evals.py` | The same code as a plain Python script; its `# %%` markers are the notebook's cells |
-| `methods.py` | The eight estimators (`fit_counterfactuals()`, with `fit_weights()` and `penalized_coefs()`), imported by the notebook. Importable on its own, without running the notebook, for other panels: `log=False` for levels, penalties as arguments, and a minimum-norm OLS when there are fewer pre periods than controls (used by [SDiD](https://github.com/dr-armani/SDiD)) |
+| `methods.py` | The eight estimators (`fit_counterfactuals()`, with `fit_weights()` and `penalized_coefs()`), imported by the notebook. Importable on its own, without running the notebook, for other panels: `log=False` for levels, penalties as arguments, and a minimum-norm OLS when there are fewer pre periods than controls (used by [quasi-experimentation](https://github.com/dr-armani/quasi-experimentation)) |
 | `requirements.txt` | The Python packages, pinned to the tested versions |
 | `figures/` | The diagrams (`study_design.svg`, `pipeline.svg`, `methods_map.svg`) and other figures and images |
 
